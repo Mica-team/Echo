@@ -17,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,33 +28,48 @@ import androidx.compose.ui.unit.dp
 fun AuthenticationScreen(
     onLoginSuccess: () -> Unit
 ) {
-
     val context = LocalContext.current
     val activity = context as Activity
+    val applicationContext = context.applicationContext
 
-    val manager = remember {
+    val googleManager = remember {
         GoogleSignInManager(activity)
+    }
+    val microsoftManager = remember {
+        MicrosoftSignInManager()
     }
 
     val launcher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.StartActivityForResult()
         ) { result ->
-
-            manager.handleResult(
+            googleManager.handleResult(
                 result.data,
-                onSuccess = {
-                    onLoginSuccess()
-                },
+                onSuccess = onLoginSuccess,
                 onError = { error ->
                     Toast.makeText(
-                        activity,
+                        applicationContext,
                         error,
                         Toast.LENGTH_LONG
                     ).show()
                 }
             )
         }
+
+    // Firebase can finish an OAuth flow after Android recreates this Activity.
+    // Resume that result instead of asking the user to start the flow again.
+    LaunchedEffect(microsoftManager) {
+        microsoftManager.resumePendingSignIn(
+            onSuccess = onLoginSuccess,
+            onError = { error ->
+                Toast.makeText(
+                    applicationContext,
+                    error,
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -62,7 +78,6 @@ fun AuthenticationScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
         Text(
             text = "Echo Control",
             style = MaterialTheme.typography.headlineLarge
@@ -78,16 +93,14 @@ fun AuthenticationScreen(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors()
         ) {
-
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        manager.signIn(launcher)
+                        googleManager.signIn(launcher)
                     }
                 ) {
                     Text("Continue with Google")
@@ -96,19 +109,22 @@ fun AuthenticationScreen(
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        Toast.makeText(
-                            activity,
-                            "Microsoft Sign-In coming soon",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        microsoftManager.signIn(
+                            activity = activity,
+                            onSuccess = onLoginSuccess,
+                            onError = { error ->
+                                Toast.makeText(
+                                    applicationContext,
+                                    error,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        )
                     }
                 ) {
                     Text("Continue with Microsoft")
                 }
-
             }
-
         }
-
     }
 }
