@@ -20,7 +20,7 @@ class GitHubSignInManager {
         onError: (String) -> Unit
     ) {
         val provider = OAuthProvider.newBuilder("github.com").apply {
-            addScopes(listOf("read:user", "user:email"))
+            setScopes(listOf("user:email"))
         }
 
         auth.startActivityForSignInWithProvider(activity, provider.build())
