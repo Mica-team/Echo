@@ -1,7 +1,6 @@
 package com.mica.echo.auth
 
 import android.app.Activity
-import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,8 +34,8 @@ fun AuthenticationScreen(
     val googleManager = remember {
         GoogleSignInManager(activity)
     }
-    val microsoftManager = remember {
-        MicrosoftSignInManager()
+    val githubManager = remember {
+        GitHubSignInManager()
     }
 
     val launcher =
@@ -57,9 +56,9 @@ fun AuthenticationScreen(
         }
 
     // Firebase can finish an OAuth flow after Android recreates this Activity.
-    // Resume that result instead of asking the user to start the flow again.
-    LaunchedEffect(microsoftManager) {
-        microsoftManager.resumePendingSignIn(
+    // Resume an in-flight GitHub result instead of starting the flow again.
+    LaunchedEffect(githubManager) {
+        githubManager.resumePendingSignIn(
             onSuccess = onLoginSuccess,
             onError = { error ->
                 Toast.makeText(
@@ -109,7 +108,7 @@ fun AuthenticationScreen(
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        microsoftManager.signIn(
+                        githubManager.signIn(
                             activity = activity,
                             onSuccess = onLoginSuccess,
                             onError = { error ->
@@ -122,7 +121,7 @@ fun AuthenticationScreen(
                         )
                     }
                 ) {
-                    Text("Continue with Microsoft")
+                    Text("Continue with GitHub")
                 }
             }
         }
